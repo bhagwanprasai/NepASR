@@ -1,0 +1,68 @@
+{
+  "training_revision": "7a22af6ecb5b28aab96afb92be6b528b079a4d7d",
+  "apache_revision": "0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239",
+  "license": "apache-2.0",
+  "files": {
+    "LICENSE": {
+      "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+      "apache_metadata": {
+        "rfilename": "LICENSE",
+        "blobId": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+        "size": 11357
+      }
+    },
+    "checkpoints/float32/hi-mr-ur/config.json": {
+      "sha256": "ee06e99c926448d76523df8afe6779cc4c05eb69a9b2d1a15987011f35163e7c",
+      "apache_metadata": {
+        "rfilename": "checkpoints/float32/hi-mr-ur/config.json",
+        "blobId": "39a3cf5df4b11768ac88aef4524cbb31af363dcf",
+        "size": 4483
+      }
+    },
+    "checkpoints/float32/hi-mr-ur/model.dequantized.safetensors": {
+      "sha256": "2f3c4b5885386a377d421587c90b092e04ffafe73b671742b04de5ee9bc6c2ef",
+      "apache_metadata": {
+        "rfilename": "checkpoints/float32/hi-mr-ur/model.dequantized.safetensors",
+        "blobId": "15ac2a9e894ab24d1ac5283078a1703348a295d8",
+        "size": 245883824,
+        "lfs": {
+          "sha256": "2f3c4b5885386a377d421587c90b092e04ffafe73b671742b04de5ee9bc6c2ef",
+          "size": 245883824,
+          "pointerSize": 134
+        }
+      }
+    },
+    "train/zipformer_v9a/encoder_interface.py": {
+      "sha256": "fc70f530c33e2489435ff2cb4bb0dad8b9d6f58a248c425cbd6100c62f628569",
+      "apache_metadata": {
+        "rfilename": "train/zipformer_v9a/encoder_interface.py",
+        "blobId": "257facce4ff49888a981ac8e68cdcc2a4aee4973",
+        "size": 1652
+      }
+    },
+    "train/zipformer_v9a/scaling.py": {
+      "sha256": "d5a5db141cd00b4beaa990fe6827599b3248b2fddd87e8dc7809b0dbd9d6633b",
+      "apache_metadata": {
+        "rfilename": "train/zipformer_v9a/scaling.py",
+        "blobId": "22aa1b1ca39862b2dd02b37a72602eea9fe0440f",
+        "size": 70943
+      }
+    },
+    "train/zipformer_v9a/subsampling.py": {
+      "sha256": "e04de281f136560e2d44b5f7df174d0364b5feb2c22608173b60de02630c2a66",
+      "apache_metadata": {
+        "rfilename": "train/zipformer_v9a/subsampling.py",
+        "blobId": "b2f769d3f6833d197562c9ccd04e3414f033aa35",
+        "size": 13138
+      }
+    },
+    "train/zipformer_v9a/zipformer.py": {
+      "sha256": "bdecec99f85667988f4f4ea40c81c75dc328ad2ce51896fe2feb099a58d6f5e7",
+      "apache_metadata": {
+        "rfilename": "train/zipformer_v9a/zipformer.py",
+        "blobId": "d7387e603f007ed876b743bfc2c43e9702ee1e19",
+        "size": 94147
+      }
+    }
+  }
+}

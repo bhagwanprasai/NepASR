@@ -1,0 +1,8 @@
+{
+  "train/zipformer_v9a/encoder_interface.py": "fc70f530c33e2489435ff2cb4bb0dad8b9d6f58a248c425cbd6100c62f628569",
+  "train/zipformer_v9a/zipformer.py": "bdecec99f85667988f4f4ea40c81c75dc328ad2ce51896fe2feb099a58d6f5e7",
+  "train/zipformer_v9a/subsampling.py": "e04de281f136560e2d44b5f7df174d0364b5feb2c22608173b60de02630c2a66",
+  "train/zipformer_v9a/scaling.py": "d5a5db141cd00b4beaa990fe6827599b3248b2fddd87e8dc7809b0dbd9d6633b",
+  "checkpoints/float32/hi-mr-ur/model.dequantized.safetensors": "2f3c4b5885386a377d421587c90b092e04ffafe73b671742b04de5ee9bc6c2ef",
+  "checkpoints/float32/hi-mr-ur/config.json": "ee06e99c926448d76523df8afe6779cc4c05eb69a9b2d1a15987011f35163e7c"
+}

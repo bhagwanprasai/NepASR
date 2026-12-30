@@ -1,0 +1,20 @@
+NepASR
+Nepali speech recognition adaptation, December 2026.
+
+Based on Telegram Messenger TinyASR, Apache License 2.0
+https://huggingface.co/TelegramMessenger/TinyASR/tree/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239
+The upstream Zipformer files contain Xiaomi Corp. and contributor notices.
+Generated copies retain the original headers. Changes include portable PyTorch
+helpers, a Nepali CTC output head, encoder fine-tuning and mixed precision storage.
+Telegram reports training primarily on ESPnet YODAS v3 (CC BY 3.0).
+https://huggingface.co/datasets/espnet/yodas3
+https://creativecommons.org/licenses/by/3.0/
+
+Nepali data and example references from Google OpenSLR 54.
+Copyright 2016, 2017, 2018 Google, Inc.
+https://www.openslr.org/54/
+Creative Commons Attribution-ShareAlike 4.0 International
+https://creativecommons.org/licenses/by-sa/4.0/
+Training uses filtered and normalized transcripts with a custom speaker split.
+The dataset is downloaded separately. Its terms are independent of the code license.
+No endorsement by Telegram or Google is implied.
