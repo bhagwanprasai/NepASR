@@ -32,7 +32,7 @@ def download(path, urls, sha=None, prefix=False):
     raise IOError(f'Download failed or wrong checksum: {path}')
 
 def bootstrap():
-    for name,sha in json.loads(Path('sources.json').read_text()).items():
+    for name,sha in json.loads(Path(__file__).with_name('sources.json').read_text()).items():
         download(Path('upstream')/name,[f'https://huggingface.co/TelegramMessenger/TinyASR/resolve/{REV}/{name}'],sha)
     import prepare
 

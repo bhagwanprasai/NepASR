@@ -6,7 +6,7 @@ import corpus
 def load(weights):
     if not weights.is_file():
         raise FileNotFoundError(f'Missing trained checkpoint {weights}')
-    for name,sha in json.loads(Path('sources.json').read_text()).items():
+    for name,sha in json.loads(Path(__file__).with_name('sources.json').read_text()).items():
         if not name.endswith('.safetensors'):
             corpus.download(Path('upstream')/name,[f'https://huggingface.co/TelegramMessenger/TinyASR/resolve/{corpus.REV}/{name}'],sha)
     import prepare

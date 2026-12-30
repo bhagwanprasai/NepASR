@@ -2,6 +2,9 @@
 import argparse, io, json, math, random, time, unicodedata, zipfile
 from functools import lru_cache
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import corpus
 import torch, torchaudio, soundfile as sf, jiwer
 from torch import nn
@@ -170,7 +173,7 @@ def main(a):
     lowest=math.inf
     def restore():
         state=torch.load(latest,map_location='cpu',weights_only=True)
-        # The original run used identical model and encoder files (see publication/provenance.json).
+        # The original run used identical model and encoder files (see docs/provenance.json).
         if (state['config']['revision']=='7a22af6ecb5b28aab96afb92be6b528b079a4d7d'
                 and corpus.REV=='0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239'):
             state['config']['revision']=corpus.REV

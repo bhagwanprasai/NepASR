@@ -3,11 +3,14 @@ import io
 import json
 import os
 from pathlib import Path
+import sys
 import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock
 
-os.chdir(Path(__file__).resolve().parent)
+APP = Path(__file__).resolve().parent
+os.chdir(APP.parent)
+sys.path.insert(0, str(APP.parent / "src"))
 import inference
 
 WEIGHTS = Path('data/trained/best.safetensors').resolve()
@@ -53,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed():
             return self.reply(403,{})
         if self.path=='/':
-            return self.reply(200,Path('mic.html').read_bytes())
+            return self.reply(200,(APP / 'mic.html').read_bytes())
         if self.path=='/status':
             return self.reply(200,dict(found=selected().is_file(),path=str(selected()),name=selected().name))
         self.reply(404,{})

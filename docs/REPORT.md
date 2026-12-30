@@ -52,6 +52,6 @@ The localhost endpoint also processed a held-out recording converted to WebM/Opu
 
 ## Reproduction and limitations
 
-Run `python compare.py` with both checkpoints installed as described in the [README](../README.md). See [machine-readable results](benchmark.json), [weight checksums](SHA256SUMS) and [upstream provenance](provenance.json). The complete training log and user recordings are excluded from the repository.
+Run `python scripts/compare.py` with both checkpoints installed as described in the [README](../README.md). See [machine-readable results](benchmark.json), [weight checksums](SHA256SUMS) and [upstream provenance](provenance.json). The complete training log and user recordings are excluded from the repository.
 
 Before deployment, evaluate the compact checkpoint on the full test split and on independent conversational recordings. Include regional pronunciation, noisy rooms, names, dates and code-switching. Inspect critical transcription errors manually. This model does not provide confidence estimates or guarantee verbatim transcription.
