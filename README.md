@@ -1,68 +1,61 @@
 # NepASR
-Lightweight, offline Nepali speech recognition built on Telegram TinyASR. A 41 MB quantized model with CPU inference, microphone transcription, and reproducible fine-tuning notebooks.
 
-Record a short Nepali utterance in the browser and transcribe it to Devanagari on your CPU. The project adapts [Telegram TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) with a Nepali character CTC head and includes a local microphone app, training notebooks and a compact weight format.
+Lightweight, offline Nepali speech recognition built on [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR). A 40.69 MiB quantized Zipformer-CTC model with CPU inference and a local microphone web app.
+
+[Hugging Face](https://huggingface.co/MRGod/NepASR) · [Evaluation Report](docs/REPORT.md) · [Checksums](docs/SHA256SUMS)
 
 > देखि नेपाल टेलिभिजनबाट
 
-The full checkpoint reached **6.82% character error** and **29.38% word error** on 9,241 held-out OpenSLR recordings. The compact file is **40.69 MiB**. Its evaluation covers only 18 clips. See the [model report](docs/REPORT.md) for the separate results and limitations.
+### Features
 
-## Run locally
+- **Tiny footprint:** 40.69 MiB compact checkpoint (`nepali.compact.safetensors`, expanded to FP32 in memory) included in [`models/`](models/nepali.compact.safetensors)
+- **Offline CPU inference:** Runs locally on Linux after first-run verification of pinned encoder code against `src/sources.json`
+- **Local mic web app:** Records up to 30 seconds in the browser, processes audio in memory on loopback, and transcribes to Devanagari
+- **Integrity checked:** Pinned SHA-256 checksums for both checkpoints in [`docs/SHA256SUMS`](docs/SHA256SUMS)
 
-Use Linux with Python 3.11, curl and FFmpeg. Run commands from the repository root. The dependency file pins the CPU environment used in testing.
+### Models
+
+| File | Size | Download | CER | WER |
+| --- | --- | --- | --- | --- |
+| `nepali.compact.safetensors` | 40.69 MiB | [`models/`](models/nepali.compact.safetensors) · [Hugging Face](https://huggingface.co/MRGod/NepASR/resolve/main/nepali.compact.safetensors) | 7.46% *(18-clip sample)* | 33.33% *(18-clip sample)* |
+| `best.safetensors` | 217.51 MiB | [Hugging Face](https://huggingface.co/MRGod/NepASR/resolve/main/best.safetensors) | 6.82% *(9,241 test clips)* | 29.38% *(9,241 test clips)* |
+
+The full FP32 checkpoint reached **6.82% CER** and **29.38% WER** on 9,241 held-out OpenSLR 54 recordings. The compact checkpoint's current evaluation covers an 18-clip sample (**17/18** identical transcripts vs. FP32). See [`docs/REPORT.md`](docs/REPORT.md) for full details and limitations.
+
+### Run locally
+
+Requires Linux with Python 3.11, `curl`, and FFmpeg. Run commands from the repository root:
 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.16.0+cpu torchaudio==2.11.1+cpu
+python -m pip install --index-url [https://download.pytorch.org/whl/cpu](https://download.pytorch.org/whl/cpu)
 python -m pip install -r requirements.txt
 ```
-
-### Start the microphone app
-
+Start the microphone app:
 ```bash
-python app/mic.py
+
+python web/mic.py --weights models/nepali.compact.safetensors
 ```
+Open the local URL, allow microphone access, click Start recording, then Stop & transcribe (up to 30 seconds). Stop the server with Ctrl+C.
 
-The microphone app and CLI automatically download the **40.69 MiB compact model** from [NepASR v1.0.0](https://github.com/bhagwanprasai/NepASR/releases/tag/v1.0.0) into `data/trained/nepali.compact.safetensors` on first use. Both check the pinned SHA-256 digest and reuse the cached file. If an existing file differs, move it aside or use `--weights` to select your own trusted checkpoint.
-
-Open [the recorder](http://127.0.0.1:8765), allow microphone access, select **Start recording**, then **Stop & transcribe**. Record up to 30 seconds. The app binds to loopback, processes audio in memory and keeps the latest recording in the browser for playback. Stop the server with Ctrl+C.
-
-First use downloads the pinned encoder code and configuration and verifies their hashes against [sources.json](src/sources.json). Inference runs locally once those files are cached. Colab notebooks run remotely.
-
-## Transcribe files and compare models
-
+Transcribe an audio file (0.25–30 seconds):
 ```bash
-python src/inference.py recording.wav
+
+python src/inference.py --weights models/nepali.compact.safetensors recording.wav
 ```
-
-For a custom checkpoint or the [full FP32 model](https://github.com/bhagwanprasai/NepASR/releases/download/v1.0.0/best.safetensors), pass an existing file explicitly. This skips the automatic weight download.
-
+To use the full FP32 checkpoint instead, download it from Hugging Face and pass it via --weights:
 ```bash
-python app/mic.py --weights data/trained/best.safetensors
-python src/inference.py --weights data/trained/best.safetensors recording.wav
+
+hf download MRGod/NepASR best.safetensors --local-dir models
+python web/mic.py --weights models/best.safetensors
 ```
+## License & Attribution
 
-Use clips of 0.25–30 seconds. Omitting the audio argument replays two example recordings. To create a compact file from the full checkpoint, run `python src/compact.py` only when the target file does not already exist. The compact model requires this project's loader and expands to FP32 during inference.
+Code and model weights are licensed under Apache-2.0 (see LICENSE and NOTICE).
 
-The [release checksums](docs/SHA256SUMS) cover both published models. Run `python scripts/compare.py` with both files to evaluate a small OpenSLR sample and write `data/benchmark.json`. Downloads are cached under `data/slr/`.
+    Base model: TelegramMessenger/TinyASR (Apache-2.0) and Xiaomi Corp. Zipformer notices
 
-## Train or reproduce
+    **Pretraining data:** ESPnet YODAS v3 (CC BY 3.0)
 
-| Notebook | Purpose |
-|---|---|
-| [Training](notebooks/Nepali_TinyASR.ipynb) | Run a smoke test first. Select full mode on a GPU for five epochs with validation, checkpoints and held-out testing. |
-| [Inference](notebooks/Nepali_Inference.ipynb) | Download the compact release in Colab and transcribe uploaded audio without mounting Drive. |
-| [Compression](notebooks/Nepali_Compact.ipynb) | Create compact weights on CPU and compare predictions. |
-
-Full training downloads roughly 9 GiB of audio. Colab saves recovery state in `MyDrive/NepaliTinyASR/v1/full/`. Keep the same batch size and output directory when resuming. The local smoke test needs no trained file and downloads the base checkpoint and a small audio sample.
-
-```bash
-python scripts/train_ne.py --mode smoke --workers 0 --probe-batch 16
-```
-
-Smoke weights are for testing only. The notebooks are self-contained. When changing shared model code, update the corresponding notebook cells as well.
-
-## Credits and license
-
-Nepali adaptation based on Telegram Messenger TinyASR and Google OpenSLR 54. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [release notes](docs/RELEASE.md). The dataset has separate terms.
+    **Fine-tuning data:** Google OpenSLR 54 — Nepali ASR corpus (CC BY-SA 4.0, separate dataset terms apply)
