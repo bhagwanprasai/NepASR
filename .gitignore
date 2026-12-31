@@ -18,3 +18,9 @@ demo/
 .ipynb_checkpoints/
 results/
 exp/
+*.ipynb
+scripts/
+tests/
+src/portable.py
+!models/
+!models/nepali.compact.safetensors
