@@ -1,4 +1,5 @@
 """Loopback-only Nepali microphone demo."""
+import argparse
 import io
 import json
 import os
@@ -13,10 +14,7 @@ os.chdir(APP.parent)
 sys.path.insert(0, str(APP.parent / "src"))
 import inference
 
-WEIGHTS = Path('data/trained/best.safetensors').resolve()
-def selected():
-    packed=WEIGHTS.with_name('nepali.compact.safetensors')
-    return packed if packed.is_file() else WEIGHTS
+WEIGHTS = inference.COMPACT
 
 lock = Lock()
 loaded = None
@@ -25,7 +23,7 @@ stamp = None
 def recognize(audio):
     global loaded, stamp
     with lock:
-        path = selected()
+        path = WEIGHTS
         current = (path,path.stat().st_mtime_ns)
         if current != stamp:
             loaded = inference.load(path)
@@ -58,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=='/':
             return self.reply(200,(APP / 'mic.html').read_bytes())
         if self.path=='/status':
-            return self.reply(200,dict(found=selected().is_file(),path=str(selected()),name=selected().name))
+            return self.reply(200,dict(found=WEIGHTS.is_file(),path=str(WEIGHTS),name=WEIGHTS.name))
         self.reply(404,{})
 
     def do_POST(self):
@@ -76,10 +74,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400,dict(error='Could not decode audio. Record at least one second and try again.'))
         except Exception as e:
             print(type(e).__name__,str(e)[:300],flush=True)
-            return self.reply(500,dict(error='Could not run the model. Check that the file is the complete Nepali best.safetensors.'))
+            return self.reply(500,dict(error='Could not run the model. Check that the file is the correct NepASR checkpoint.'))
         self.reply(200,dict(text=text))
 
 if __name__=='__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--weights', type=Path, help='Use a local checkpoint instead of the compact release')
+    args = parser.parse_args()
+    WEIGHTS = inference.resolve_weights(args.weights).resolve()
     with ThreadingHTTPServer(('127.0.0.1',8765),Handler) as server:
         print('Open http://127.0.0.1:8765',flush=True)
         server.serve_forever()

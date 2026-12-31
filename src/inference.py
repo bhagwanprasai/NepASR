@@ -3,9 +3,34 @@ import argparse, io, json, time, zipfile, tempfile, subprocess
 from pathlib import Path
 import corpus
 
-def load(weights):
-    if not weights.is_file():
-        raise FileNotFoundError(f'Missing trained checkpoint {weights}')
+COMPACT = Path("data/trained/nepali.compact.safetensors")
+RELEASE_URL = "https://github.com/bhagwanprasai/NepASR/releases/download/v1.0.0/" + COMPACT.name
+COMPACT_SHA256 = "f28286ce3347f2bb25c3f5c9c485a000902265f16961027241e69281efd37fe8"
+
+
+def resolve_weights(weights=None):
+    """Keep explicit local checkpoints untouched. Verify the default release offline."""
+    if weights is not None:
+        path = Path(weights)
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing trained checkpoint {path}")
+        return path
+    if COMPACT.exists():
+        if corpus.digest(COMPACT) != COMPACT_SHA256:
+            raise ValueError(f"{COMPACT} differs from v1.0.0. Move it aside to download "
+                             "the release or use --weights for a trusted custom checkpoint.")
+        return COMPACT
+    COMPACT.parent.mkdir(parents=True, exist_ok=True)
+    # Separate staging directories keep concurrent first launches independent.
+    with tempfile.TemporaryDirectory(dir=COMPACT.parent) as staging:
+        candidate = Path(staging) / COMPACT.name
+        corpus.download(candidate, [RELEASE_URL], COMPACT_SHA256)
+        candidate.replace(COMPACT)
+    return COMPACT
+
+
+def load(weights=None):
+    weights = resolve_weights(weights)
     for name,sha in json.loads(Path(__file__).with_name('sources.json').read_text()).items():
         if not name.endswith('.safetensors'):
             corpus.download(Path('upstream')/name,[f'https://huggingface.co/TelegramMessenger/TinyASR/resolve/{corpus.REV}/{name}'],sha)
@@ -41,7 +66,7 @@ def check(model):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('--weights',type=Path,required=True)
+    parser.add_argument('--weights',type=Path,help='Use a local checkpoint instead of the v1.0.0 compact model')
     parser.add_argument('audio',nargs='*',type=Path)
     a=parser.parse_args()
     model=load(a.weights)
