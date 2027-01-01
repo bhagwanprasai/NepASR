@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NepASR · TinyASR</title>
+<title>NepASR v2 · TinyASR</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#172f2b;font:16px system-ui,sans-serif}main{max-width:740px;margin:auto;padding:5vh 20px}
 header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -36,7 +36,7 @@ footer{line-height:1.9}
 </style>
 <link rel="icon" href="data:,">
 <main>
-<header>NepASR <span id="badge">Browser inference</span></header>
+<header>NepASR <span id="badge">v2 · Browser inference</span></header>
 <h1>Speak in Nepali</h1>
 <p lang="ne">नेपालीमा बोल्नुहोस् र आफ्नो बोलीलाई अक्षरमा हेर्नुहोस्।</p>
 <section id="panel">
@@ -51,7 +51,7 @@ footer{line-height:1.9}
 <div class="row"><h2>Transcription</h2><button id="copy" disabled>Copy text</button></div>
 <div id="result" lang="ne" aria-live="polite"></div>
 </section>
-<footer>Audio stays on this device · First download ~102 MB<br>
+<footer>Audio stays on this device · First download ~63 MB<br>
 <a href="https://github.com/bhagwanprasai/NepASR">GitHub</a> · <a href="https://huggingface.co/MRGod/NepASR">Model</a> · <a href="NOTICE">Credits</a> · <a href="LICENSE">License</a></footer>
 </main>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=2.0.0"></script>

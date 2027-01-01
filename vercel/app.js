@@ -42,7 +42,7 @@ function reset() {
 }
 
 function startWorker() {
-  const w = new Worker('./worker.js', {type:'module'})
+  const w = new Worker('./worker.js?v=2.0.0', {type:'module'})
   w.onmessage = ({data}) => {
     if (data.status) $('status').textContent = data.status
     else if (data.error) finish(data.error)

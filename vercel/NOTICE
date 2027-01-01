@@ -19,7 +19,7 @@ Training uses filtered and normalized transcripts with a custom speaker split.
 The dataset is downloaded separately. Its terms are independent of the code license.
 No endorsement by Telegram or Google is implied.
 
-Browser demo: ONNX conversion with fixed windows and half-precision weight storage.
+Browser demo: NepASR v2 compact ONNX conversion with fixed windows and blockwise INT8 weight storage.
 ONNX Runtime Web 1.22.0
 MIT License
 

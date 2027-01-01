@@ -4,7 +4,7 @@ let session, alphabet
 
 async function load() {
   alphabet = await (await fetch('./alphabet.json')).json()
-  const response = await fetch('./nep.bin')
+  const response = await fetch('./nep-v2.bin')
   if (!response.ok) throw Error('Model download failed')
   const stream = response.body.pipeThrough(new DecompressionStream('gzip'))
   const bytes = await new Response(stream).arrayBuffer()
@@ -60,7 +60,7 @@ async function recognize(samples) {
 onmessage = async ({data}) => {
   try {
     if (!session) {
-      postMessage({status:'Loading speech model (~102 MB on first use)…'})
+      postMessage({status:'Loading NepASR v2 (~63 MB on first use)…'})
       await load()
     }
     const start = performance.now()
