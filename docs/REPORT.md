@@ -55,3 +55,15 @@ The localhost endpoint also processed a held-out recording converted to WebM/Opu
 Run `python scripts/compare.py` with both checkpoints installed as described in the [README](../README.md). See [machine-readable results](benchmark.json), [weight checksums](SHA256SUMS) and [upstream provenance](provenance.json). The complete training log and user recordings are excluded from the repository.
 
 Before deployment, evaluate the compact checkpoint on the full test split and on independent conversational recordings. Include regional pronunciation, noisy rooms, names, dates and code-switching. Inspect critical transcription errors manually. This model does not provide confidence estimates or guarantee verbatim transcription.
+
+## v2.0.0 Upgrade Results
+
+Fine-tuned from v1 with CER-based checkpoint selection, SpecAugment, speed perturbation (0.9x–1.1x), gain/noise augmentation, cosine LR schedule, unfrozen language embedding, and all 6 Zipformer stacks unfrozen (BF16 on NVIDIA L4).
+
+| Evaluation | Loss | Character error | Word error |
+|---|---:|---:|---:|
+| v1 full test (9,241 clips, greedy) | 0.2601 | 6.82% | 29.38% |
+| **v2.0.0 full test (9,241 clips, greedy)** | **0.1901** | **5.19%** | **23.53%** |
+| v2.0.0 sample FP32 (18 clips, greedy) | — | 5.76% | 25.00% |
+| v2.0.0 sample Compact (59.33 MiB, greedy) | — | 5.76% | 25.00% |
+| **v2.0.0 sample Compact + Beam+LM (18 clips)** | — | **5.08%** | **20.83%** |

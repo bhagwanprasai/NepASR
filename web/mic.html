@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NepASR · TinyASR</title>
+<title>NepASR · Continuous Streaming</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#172f2b;font:16px system-ui,sans-serif}main{max-width:740px;margin:auto;padding:5vh 20px}
 header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -19,92 +19,170 @@ button:disabled{opacity:.55;cursor:default}button:hover:enabled{filter:brightnes
 #record.live{background:#ffb8a5}#record.live svg{display:none}#record.live:before{content:'';background:currentColor;width:14px;height:14px;border-radius:3px}
 aside{margin-top:16px;background:#ffedcc;padding:16px;border-radius:14px;line-height:1.5;font-size:14px}
 code{display:block;overflow-wrap:anywhere;margin-top:6px}
-h2{margin:0;font-size:17px}#result{font-size:26px;line-height:1.7;min-height:78px;padding-top:18px;overflow-wrap:anywhere}
-#result:empty:before{content:'Your Nepali text will appear here.';color:#84928f;font:16px system-ui}
-audio{width:100%;margin-top:16px;height:38px}footer{font-size:13px;text-align:center;margin:20px;color:#556762}
+h2{margin:0;font-size:17px}#result{font-size:24px;line-height:1.7;min-height:96px;padding-top:18px;overflow-wrap:anywhere;white-space:pre-wrap}
+#result:empty:before{content:'Speak continuously in Nepali or English — live text appears here.';color:#84928f;font:16px system-ui}
+footer{font-size:13px;text-align:center;margin:20px;color:#556762}
 </style>
 <main>
 <header>NepASR <span id="badge">Checking model…</span></header>
-<h1>Speak in Nepali</h1>
-<p lang="ne">नेपालीमा बोल्नुहोस् र आफ्नो बोलीलाई अक्षरमा हेर्नुहोस्।</p>
+<h1>Speak continuously</h1>
+<p lang="ne">नेपाली (वा Nepali + English) निरन्तर बोल्नुहोस् — कुनै ३० सेकेन्डको सीमा छैन।</p>
 <aside id="missing" hidden>Place your trained file here. This page checks automatically.<code id="path"></code></aside>
 <section id="panel">
 <time>00:00</time>
 <canvas width="1100" height="150"></canvas>
-<button id="record" disabled><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v4"/></svg><span>Start recording</span></button>
-<p id="hint" role="status">Up to 30 seconds per recording</p>
+<button id="record" disabled><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v4"/></svg><span>Start live stream</span></button>
+<p id="hint" role="status">Continuous streaming · no 30-second limit</p>
 </section>
 <section>
-<div class="row"><h2>Transcription</h2><button id="copy" disabled>Copy text</button></div>
+<div class="row"><h2>Live Transcription</h2><button id="copy" disabled>Copy text</button></div>
 <div id="result" lang="ne" aria-live="polite"></div>
-<audio controls hidden></audio>
 </section>
-<footer>TinyASR · Audio stays on this computer</footer>
+<footer>NepASR · Stateful Zipformer streaming · Audio stays on this computer</footer>
 </main>
 <script>
-const $=s=>document.querySelector(s), btn=$('#record'), hint=$('#hint'), result=$('#result'), copy=$('#copy'), audio=$('audio'), ctx=$('canvas').getContext('2d')
-let busy=false,rec,stream,ac,timer,frame,url
+const $=s=>document.querySelector(s), btn=$('#record'), hint=$('#hint'), result=$('#result'), copy=$('#copy'), ctx=$('canvas').getContext('2d')
+let live=false, stream, ac, proc, srcNode, frame, sessionId=null, pcmQueue=[], sending=false, stopPending=false, startTime=0
+
 async function statusCheck(){
- if(busy)return
+ if(live)return
  try{
-  const data=await (await fetch('/status')).json()
-  if(busy)return
-  $('#badge').textContent=data.found?'●  '+data.name:'○  Waiting for model'
-  $('#missing').hidden=data.found
-  $('#path').textContent=data.path
-  btn.disabled=!data.found
- }catch{if(!busy){btn.disabled=true;$('#badge').textContent='Server offline'}}
+  const d=await (await fetch('/status')).json()
+  if(live)return
+  const extras=[d.int8?'INT8':'FP32', d.left_context_s?d.left_context_s+'s ctx':'', d.lm?'LM':''].filter(Boolean).join(' · ')
+  $('#badge').textContent=d.found?`● ${d.name} (${extras})`:'○ Waiting for model'
+  $('#missing').hidden=d.found
+  $('#path').textContent=d.path
+  btn.disabled=!d.found
+ }catch{if(!live){btn.disabled=true;$('#badge').textContent='Server offline'}}
 }
-function draw(analyser,start){
+
+function fmtTime(sec){
+ const m=Math.floor(sec/60), s=Math.floor(sec%60)
+ return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')
+}
+
+function draw(analyser){
  const array=new Uint8Array(256)
- if(analyser){
+ if(analyser && live){
   analyser.getByteTimeDomainData(array)
-  $('time').textContent='00:'+String(Math.min(30,Math.floor((performance.now()-start)/1000))).padStart(2,'0')
-  frame=requestAnimationFrame(()=>draw(analyser,start))
+  $('time').textContent=fmtTime((performance.now()-startTime)/1000)
+  frame=requestAnimationFrame(()=>draw(analyser))
  }
  ctx.clearRect(0,0,1100,150);ctx.fillStyle='#b8f48f'
  for(let i=0;i<80;i++){
-  const h=analyser?Math.min(144,6+Math.abs(array[i*3]-128)*3):6
+  const h=(analyser && live)?Math.min(144,6+Math.abs(array[i*3]-128)*3):6
   ctx.fillRect(33+i*13,75-h/2,6,h)
  }
 }
-function release(){
- clearTimeout(timer);cancelAnimationFrame(frame);draw()
+
+function downsampleTo16k(float32, inRate){
+ if(inRate===16000) return float32
+ const ratio=inRate/16000
+ const outLen=Math.floor(float32.length/ratio)
+ const out=new Float32Array(outLen)
+ for(let i=0;i<outLen;i++){
+  const s=Math.floor(i*ratio), e=Math.min(float32.length, Math.floor((i+1)*ratio))
+  let sum=0, cnt=0
+  for(let j=s;j<e;j++){sum+=float32[j];cnt++}
+  out[i]=cnt?sum/cnt:float32[s]
+ }
+ return out
+}
+
+async function flushQueue(){
+ if(sending || !sessionId) return
+ sending=true
+ try{
+  while(pcmQueue.length>0){
+   const total=pcmQueue.reduce((a,b)=>a+b.length,0)
+   if(!stopPending && total<12800) break  // ~0.8s chunks for low-overhead live streaming
+   const merged=new Float32Array(total)
+   let off=0
+   for(const c of pcmQueue){merged.set(c,off);off+=c.length}
+   pcmQueue=[]
+   const resp=await fetch('/stream/chunk',{
+    method:'POST',
+    headers:{'X-Recorder':'local','X-Session':sessionId,'Content-Type':'application/octet-stream'},
+    body:merged.buffer
+   })
+   const data=await resp.json()
+   if(resp.ok && data.text!==undefined){
+    result.textContent=data.text
+    copy.disabled=!data.text
+   }
+  }
+  if(stopPending && sessionId){
+   const sid=sessionId; sessionId=null
+   hint.textContent='Finalizing with language model…'
+   const resp=await fetch('/stream/stop',{method:'POST',headers:{'X-Recorder':'local','X-Session':sid}})
+   const data=await resp.json()
+   if(resp.ok){
+    result.textContent=data.text
+    copy.disabled=!data.text
+    hint.textContent=data.text?`Finished (${fmtTime(data.duration_s||0)}) · Start again anytime.`:'No speech detected.'
+   }else{
+    hint.textContent=data.error||'Finalization failed.'
+   }
+   stopPending=false; btn.disabled=false; statusCheck()
+  }
+ }catch(e){
+  hint.textContent='Stream error: '+e.message
+  stopPending=false; btn.disabled=false
+ }finally{sending=false}
+}
+
+function releaseMic(){
+ cancelAnimationFrame(frame); draw()
+ try{proc?.disconnect();srcNode?.disconnect()}catch{}
+ proc=null;srcNode=null
  stream?.getTracks().forEach(t=>t.stop());stream=null
  ac?.close();ac=null
- btn.classList.remove('live');$('#record span').textContent='Start recording'
+ btn.classList.remove('live');$('#record span').textContent='Start live stream'
 }
-function done(){busy=false;statusCheck()}
-function stop(){if(rec?.state==='recording'){btn.disabled=true;rec.stop()}}
+
 btn.onclick=async()=>{
- if(busy)return stop()
- busy=true;btn.disabled=true;hint.textContent='Allow microphone access in your browser.'
+ if(live){
+  live=false; stopPending=true; btn.disabled=true
+  releaseMic()
+  flushQueue()
+  return
+ }
+ live=true; stopPending=false; btn.disabled=true; pcmQueue=[]; result.textContent=''; copy.disabled=true
+ hint.textContent='Starting model session…'
  try{
-  stream=await navigator.mediaDevices.getUserMedia({audio:true})
-  ac=new AudioContext();const analyser=ac.createAnalyser();analyser.fftSize=256
-  ac.createMediaStreamSource(stream).connect(analyser)
-  const parts=[]
-  rec=new MediaRecorder(stream)
-  rec.ondataavailable=e=>parts.push(e.data)
-  rec.onstop=async()=>{
-   release();hint.textContent='Transcribing locally… The first run loads the model.'
-   try{
-    const blob=new Blob(parts,{type:rec.mimeType})
-    if(url)URL.revokeObjectURL(url)
-    audio.src=url=URL.createObjectURL(blob);audio.hidden=false
-    const response=await fetch('/transcribe',{method:'POST',headers:{'X-Recorder':'local'},body:blob})
-    const data=await response.json()
-    if(!response.ok)throw Error(data.error||'Transcription failed.')
-    result.textContent=data.text;copy.disabled=!data.text
-    hint.textContent=data.text?'Finished · Record again whenever you’re ready.':'No speech detected. Please try again.'
-   }catch(e){hint.textContent=e.message}finally{done()}
+  const startResp=await fetch('/stream/start',{method:'POST',headers:{'X-Recorder':'local'}})
+  const startData=await startResp.json()
+  if(!startResp.ok) throw Error(startData.error||'Could not start session')
+  sessionId=startData.session
+
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})
+  ac=new AudioContext()
+  const analyser=ac.createAnalyser(); analyser.fftSize=256
+  srcNode=ac.createMediaStreamSource(stream)
+  srcNode.connect(analyser)
+  proc=ac.createScriptProcessor(4096,1,1)
+  proc.onaudioprocess=e=>{
+   if(!live) return
+   const mono=e.inputBuffer.getChannelData(0)
+   pcmQueue.push(downsampleTo16k(mono, ac.sampleRate))
+   flushQueue()
   }
-  rec.start();timer=setTimeout(stop,29500);draw(analyser,performance.now())
-  audio.pause();audio.hidden=true;result.textContent='';copy.disabled=true
-  btn.classList.add('live');$('#record span').textContent='Stop & transcribe'
-  hint.textContent='Listening…';btn.disabled=false
- }catch(e){release();hint.textContent='Microphone unavailable. Check browser permissions. '+e.message;done()}
+  srcNode.connect(proc)
+  proc.connect(ac.destination)
+
+  startTime=performance.now()
+  draw(analyser)
+  btn.classList.add('live');$('#record span').textContent='Stop & finalize'
+  hint.textContent=`Live streaming (${startData.context_s}s context window) · Speak as long as you want`
+  btn.disabled=false
+ }catch(e){
+  live=false; sessionId=null; releaseMic()
+  hint.textContent='Microphone unavailable: '+e.message
+  btn.disabled=false; statusCheck()
+ }
 }
+
 copy.onclick=async()=>{try{await navigator.clipboard.writeText(result.textContent);copy.textContent='Copied'}catch{copy.textContent='Select text manually'}setTimeout(()=>copy.textContent='Copy text',1800)}
 draw();statusCheck();setInterval(statusCheck,3000)
 </script>

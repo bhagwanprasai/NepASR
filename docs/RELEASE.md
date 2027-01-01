@@ -7,7 +7,7 @@ Distribute the two trained files separately as GitHub Release assets with [SHA25
 | Asset | Bytes |
 |---|---:|
 | best.safetensors | 228,071,580 |
-| nepali.compact.safetensors | 42,663,660 |
+| nepali.compact.safetensors | 62,214,876 |
 
 Before publishing, verify both files with the checksums, run the comparison in the README and review the [model report](REPORT.md). Include the full-test metrics only for the FP32 model. Link the exact source commit, license and notices in the release description.
 
