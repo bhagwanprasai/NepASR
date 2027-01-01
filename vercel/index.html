@@ -19,7 +19,7 @@ button:disabled{opacity:.55;cursor:default}button:hover:enabled{filter:brightnes
 #record.live{background:#ffb8a5}#record.live svg{display:none}#record.live:before{content:'';background:currentColor;width:14px;height:14px;border-radius:3px}
 h2{margin:0;font-size:17px}#result{font-size:26px;line-height:1.7;min-height:78px;padding-top:18px;overflow-wrap:anywhere}
 #result:empty:before{content:'Your Nepali text will appear here.';color:#84928f;font:16px system-ui}
-audio{width:100%;margin-top:16px;height:38px}footer{font-size:13px;text-align:center;margin:20px;color:#556762}
+footer{font-size:13px;text-align:center;margin:20px;color:#556762}
 .actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
 #upload{background:transparent;color:white;border:1px solid #71968b;padding:14px 22px}
 #upload:hover:enabled{background:#25554c}
@@ -45,12 +45,11 @@ footer{line-height:1.9}
 <div class="actions"><button id="record"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v4"/></svg><span>Start recording</span></button>
 <button id="upload">Upload audio</button>
 <input hidden type="file" accept="audio/*" id="file"></div>
-<p id="status" role="status">Up to 6 seconds per clip</p>
+<p id="status" role="status">Up to 30 seconds per clip</p>
 </section>
 <section>
 <div class="row"><h2>Transcription</h2><button id="copy" disabled>Copy text</button></div>
 <div id="result" lang="ne" aria-live="polite"></div>
-<audio controls hidden></audio>
 </section>
 <footer>Audio stays on this device · First download ~102 MB<br>
 <a href="https://github.com/bhagwanprasai/NepASR">GitHub</a> · <a href="https://huggingface.co/MRGod/NepASR">Model</a> · <a href="NOTICE">Credits</a> · <a href="LICENSE">License</a></footer>

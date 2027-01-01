@@ -26,8 +26,8 @@ and visit http://127.0.0.1:8080. Opening index.html directly will not load worke
 
 Use a modern browser with WebAssembly SIMD and DecompressionStream support.
 The initial transfer is about 102 MB before HTTP compression. Low-memory devices
-may struggle. Audio stays in the browser. Files must be 0.25–6 seconds and at
-most 4 MB. The model uses a fixed 6.47-second padded window and greedy CTC
+may struggle. Audio stays in the browser. Files must be 0.25–30 seconds and at
+most 12 MB. Longer clips are split near quiet points, which can cut words. The model uses a fixed 6.47-second padded window and greedy CTC
 decoding without the optional language model. Results may differ from the CLI.
 Public deployment makes the converted weights downloadable.
 

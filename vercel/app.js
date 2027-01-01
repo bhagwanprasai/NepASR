@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id)
 const record = $('record'), upload = $('upload'), file = $('file')
-const player = document.querySelector('audio')
+const formatTime = seconds => '00:'+String(Math.min(30,seconds)).padStart(2,'0')
 let worker, recorder, timer
 const label = record.querySelector('span')
 const clock = document.querySelector('time')
@@ -12,8 +12,8 @@ let frame
 function draw(analyser, start) {
   if (analyser) {
     analyser.getByteTimeDomainData(samples)
-    const seconds = Math.min(6, Math.floor((performance.now()-start)/1000))
-    clock.textContent = '00:0'+seconds
+    const seconds = Math.floor((performance.now()-start)/1000)
+    clock.textContent = formatTime(seconds)
     frame = requestAnimationFrame(()=>draw(analyser, start))
   }
   pen.clearRect(0,0,canvas.width,canvas.height)
@@ -38,10 +38,7 @@ function reset() {
   $('copy').disabled = true
   $('copy').textContent = 'Copy text'
   clock.textContent = '00:00'
-  player.pause()
-  if (player.src) URL.revokeObjectURL(player.src)
-  player.removeAttribute('src')
-  player.hidden = true
+
 }
 
 function startWorker() {
@@ -52,7 +49,7 @@ function startWorker() {
     else {
       $('result').textContent = data.text
       $('copy').disabled = !data.text
-      finish(data.text ? 'Transcribed in '+data.seconds+' s' : 'No speech detected. Try again.')
+      finish(data.text ? 'Transcribed in '+data.seconds+' s' : 'No words recognized. Check the waveform and try a clear Nepali phrase.')
     }
   }
   w.onerror = () => {
@@ -65,25 +62,21 @@ function startWorker() {
 async function transcribe(blob, recorded=false) {
   busy(true)
   $('status').textContent = 'Reading audio…'
-  if (blob.size > 4000000) return finish('Choose a clip under 4 MB.')
+  if (blob.size > 12000000) return finish('Choose a clip under 12 MB.')
   try {
     const ctx = new OfflineAudioContext(1, 1, 16000)
     const decoded = await ctx.decodeAudioData(await blob.arrayBuffer())
-    if (decoded.duration < .25 || (!recorded && decoded.duration > 6.01))
-      return finish('Choose a clip between 0.25 and 6 seconds.')
-    const audio = new Float32Array(103520)
-    const length = Math.min(decoded.length, audio.length)
+    if (decoded.duration < .25 || (!recorded && decoded.duration > 30.01))
+      return finish('Choose a clip between 0.25 and 30 seconds.')
+    const audio = new Float32Array(decoded.length)
+    const length = audio.length
     for (let c=0; c<decoded.numberOfChannels; c++) {
       const channel = decoded.getChannelData(c)
       for (let i=0; i<length; i++) audio[i] += channel[i]/decoded.numberOfChannels
     }
-    const rms = Math.sqrt(audio.reduce((sum,x)=>sum+x*x,0)/length)
-    if (rms < .0001) return finish('Audio is too quiet. Try again.')
-    const gain = Math.min(.1/rms,10)
-    for (let i=0; i<length; i++) audio[i] = Math.max(-1,Math.min(1,audio[i]*gain))
-    clock.textContent = '00:0'+Math.min(6,Math.round(decoded.duration))
-    player.src = URL.createObjectURL(blob)
-    player.hidden = false
+    clock.textContent = formatTime(Math.round(decoded.duration))
+    if (!audio.some(x=>Math.abs(x)>.0001))
+      return finish('Almost silent. Check your input device and microphone level.')
     worker ??= startWorker()
     worker.postMessage(audio,[audio.buffer])
   } catch (error) {
@@ -109,7 +102,7 @@ record.onclick = async () => {
   $('status').textContent = 'Waiting for microphone access…'
   let stream, context
   try {
-    stream = await navigator.mediaDevices.getUserMedia({audio:true})
+    stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1, autoGainControl:true}})
     context = new AudioContext()
     await context.resume()
     const analyser = context.createAnalyser()
@@ -133,10 +126,10 @@ record.onclick = async () => {
     record.classList.add('live')
     label.textContent = 'Stop & transcribe'
     draw(analyser, performance.now())
-    $('status').textContent = 'Recording · stops automatically at 6 seconds'
+    $('status').textContent = 'Recording · stops automatically at 30 seconds'
     timer = setTimeout(()=>{
       if (recorder.state === 'recording') recorder.stop()
-    },6000)
+    },30000)
   } catch {
     context?.close()
     stream?.getTracks().forEach(t=>t.stop())
