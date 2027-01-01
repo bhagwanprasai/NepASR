@@ -29,7 +29,7 @@ Requires Linux with Python 3.11, `curl`, and FFmpeg. Run commands from the repos
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install --index-url [https://download.pytorch.org/whl/cpu](https://download.pytorch.org/whl/cpu)
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.16.0+cpu torchaudio==2.11.1+cpu
 python -m pip install -r requirements.txt
 ```
 Start the microphone app:
