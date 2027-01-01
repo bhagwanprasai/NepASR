@@ -26,8 +26,10 @@ and visit http://127.0.0.1:8080. Opening index.html directly will not load worke
 
 Use a modern browser with WebAssembly SIMD and DecompressionStream support.
 The initial transfer is about 63 MB before HTTP compression. Low-memory devices
-may struggle. Audio stays in the browser. Files must be 0.25–30 seconds and at
-most 12 MB. Longer clips are split near quiet points, which can cut words. The model uses a fixed 6.47-second padded window and greedy CTC
+may struggle. Audio stays in the browser. Select **Stop & transcribe** to finish recording. There is no fixed duration
+limit. Audio must be at least 0.25 seconds. The 12 MB file limit applies only
+to uploads. The browser decodes the entire recording in memory after stopping,
+so very long recordings can exhaust device memory. Longer clips are split near quiet points, which can cut words. The model uses a fixed 6.47-second padded window and greedy CTC
 decoding without the optional language model. Results may differ from the CLI.
 Public deployment makes the converted weights downloadable.
 
@@ -43,4 +45,4 @@ To select the local v2 checkpoint explicitly, run
 The exporter preserves exactly representable INT8 blocks and reconstructs
 float weights in the browser. The smaller download does not imply INT8 runtime
 memory use. The Python app's continuous streaming and Beam+LM are separate
-from the browser's 30-second greedy mode.
+from the browser's greedy decoding after recording.

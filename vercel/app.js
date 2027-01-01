@@ -1,7 +1,11 @@
 const $ = id => document.getElementById(id)
 const record = $('record'), upload = $('upload'), file = $('file')
-const formatTime = seconds => '00:'+String(Math.min(30,seconds)).padStart(2,'0')
-let worker, recorder, timer
+function formatTime(seconds) {
+  const fields = [Math.floor(seconds / 60) % 60, seconds % 60]
+  if (seconds >= 3600) fields.unshift(Math.floor(seconds / 3600))
+  return fields.map(n => String(n).padStart(2, '0')).join(':')
+}
+let worker, recorder
 const label = record.querySelector('span')
 const clock = document.querySelector('time')
 const canvas = document.querySelector('canvas')
@@ -38,7 +42,6 @@ function reset() {
   $('copy').disabled = true
   $('copy').textContent = 'Copy text'
   clock.textContent = '00:00'
-
 }
 
 function startWorker() {
@@ -62,12 +65,12 @@ function startWorker() {
 async function transcribe(blob, recorded=false) {
   busy(true)
   $('status').textContent = 'Reading audio…'
-  if (blob.size > 12000000) return finish('Choose a clip under 12 MB.')
+  if (!recorded && blob.size > 12000000) return finish('Choose a clip under 12 MB.')
   try {
     const ctx = new OfflineAudioContext(1, 1, 16000)
     const decoded = await ctx.decodeAudioData(await blob.arrayBuffer())
-    if (decoded.duration < .25 || (!recorded && decoded.duration > 30.01))
-      return finish('Choose a clip between 0.25 and 30 seconds.')
+    if (decoded.duration < .25)
+      return finish('Use at least 0.25 seconds of audio.')
     const audio = new Float32Array(decoded.length)
     const length = audio.length
     for (let c=0; c<decoded.numberOfChannels; c++) {
@@ -112,7 +115,6 @@ record.onclick = async () => {
     const chunks = []
     recorder.ondataavailable = e => chunks.push(e.data)
     recorder.onstop = () => {
-      clearTimeout(timer)
       cancelAnimationFrame(frame)
       draw()
       context.close()
@@ -121,15 +123,12 @@ record.onclick = async () => {
       label.textContent = 'Start recording'
       transcribe(new Blob(chunks,{type:recorder.mimeType}),true)
     }
-    recorder.start()
+    recorder.start(1000)
     record.disabled = false
     record.classList.add('live')
     label.textContent = 'Stop & transcribe'
     draw(analyser, performance.now())
-    $('status').textContent = 'Recording · stops automatically at 30 seconds'
-    timer = setTimeout(()=>{
-      if (recorder.state === 'recording') recorder.stop()
-    },30000)
+    $('status').textContent = 'Recording · select Stop & transcribe when finished'
   } catch {
     context?.close()
     stream?.getTracks().forEach(t=>t.stop())
