@@ -2,6 +2,28 @@ const $ = id => document.getElementById(id)
 const record = $('record'), upload = $('upload'), file = $('file')
 const player = document.querySelector('audio')
 let worker, recorder, timer
+const label = record.querySelector('span')
+const clock = document.querySelector('time')
+const canvas = document.querySelector('canvas')
+const pen = canvas.getContext('2d')
+const samples = new Uint8Array(256)
+let frame
+
+function draw(analyser, start) {
+  if (analyser) {
+    analyser.getByteTimeDomainData(samples)
+    const seconds = Math.min(6, Math.floor((performance.now()-start)/1000))
+    clock.textContent = '00:0'+seconds
+    frame = requestAnimationFrame(()=>draw(analyser, start))
+  }
+  pen.clearRect(0,0,canvas.width,canvas.height)
+  pen.fillStyle = '#b8f48f'
+  for (let i=0; i<80; i++) {
+    const height = analyser ? Math.min(144,6+Math.abs(samples[i*3]-128)*3) : 6
+    pen.fillRect(33+i*13,75-height/2,6,height)
+  }
+}
+draw()
 
 function busy(value) {
   record.disabled = upload.disabled = value
@@ -14,7 +36,8 @@ function reset() {
   busy(true)
   $('result').textContent = ''
   $('copy').disabled = true
-  $('copy').textContent = 'Copy'
+  $('copy').textContent = 'Copy text'
+  clock.textContent = '00:00'
   player.pause()
   if (player.src) URL.revokeObjectURL(player.src)
   player.removeAttribute('src')
@@ -58,6 +81,7 @@ async function transcribe(blob, recorded=false) {
     if (rms < .0001) return finish('Audio is too quiet. Try again.')
     const gain = Math.min(.1/rms,10)
     for (let i=0; i<length; i++) audio[i] = Math.max(-1,Math.min(1,audio[i]*gain))
+    clock.textContent = '00:0'+Math.min(6,Math.round(decoded.duration))
     player.src = URL.createObjectURL(blob)
     player.hidden = false
     worker ??= startWorker()
@@ -83,31 +107,38 @@ record.onclick = async () => {
   }
   reset()
   $('status').textContent = 'Waiting for microphone access…'
-  let stream
+  let stream, context
   try {
     stream = await navigator.mediaDevices.getUserMedia({audio:true})
+    context = new AudioContext()
+    await context.resume()
+    const analyser = context.createAnalyser()
+    analyser.fftSize = 256
+    context.createMediaStreamSource(stream).connect(analyser)
     recorder = new MediaRecorder(stream)
     const chunks = []
     recorder.ondataavailable = e => chunks.push(e.data)
     recorder.onstop = () => {
-      clearInterval(timer)
+      clearTimeout(timer)
+      cancelAnimationFrame(frame)
+      draw()
+      context.close()
       stream.getTracks().forEach(t=>t.stop())
       record.classList.remove('live')
-      record.textContent = '●  Record speech'
+      label.textContent = 'Start recording'
       transcribe(new Blob(chunks,{type:recorder.mimeType}),true)
     }
     recorder.start()
     record.disabled = false
     record.classList.add('live')
-    record.textContent = '■  Stop & transcribe'
-    const start = performance.now()
-    $('status').textContent = 'Recording · 6 s left'
-    timer = setInterval(()=>{
-      const left = Math.ceil(6-(performance.now()-start)/1000)
-      if (left<=0 && recorder.state==='recording') recorder.stop()
-      else $('status').textContent = 'Recording · '+left+' s left'
-    },100)
+    label.textContent = 'Stop & transcribe'
+    draw(analyser, performance.now())
+    $('status').textContent = 'Recording · stops automatically at 6 seconds'
+    timer = setTimeout(()=>{
+      if (recorder.state === 'recording') recorder.stop()
+    },6000)
   } catch {
+    context?.close()
     stream?.getTracks().forEach(t=>t.stop())
     finish('Microphone unavailable. Allow access over HTTPS or upload a clip.')
   }
