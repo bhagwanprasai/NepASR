@@ -56,6 +56,6 @@ Code and model weights are licensed under Apache-2.0 (see LICENSE and NOTICE).
 
     Base model: TelegramMessenger/TinyASR (Apache-2.0) and Xiaomi Corp. Zipformer notices
 
-    **Pretraining data:** ESPnet YODAS v3 (CC BY 3.0)
+    Pretraining data: ESPnet YODAS v3 (CC BY 3.0)
 
-    **Fine-tuning data:** Google OpenSLR 54 — Nepali ASR corpus (CC BY-SA 4.0, separate dataset terms apply)
+    Fine-tuning data: Google OpenSLR 54 — Nepali ASR corpus (CC BY-SA 4.0, separate dataset terms apply)
